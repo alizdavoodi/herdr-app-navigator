@@ -30,19 +30,12 @@ async function loadAgents(machine) {
   return launchable;
 }
 
-function tabName(tabs, key) {
-  const taken = new Set(tabs.map((t) => t.name));
-  if (!taken.has(key)) return key;
-  for (let n = 2; ; n++) if (!taken.has(`${key} ${n}`)) return `${key} ${n}`;
-}
-
 function launch(row, agent, task) {
   const argv = ["sh", "-c", CLOSE_ON_SUCCESS, "agent", agent.run.map(shellWord).join(" ")];
   const message = task ? { task } : {};
-  if (row.space) {
-    const tabs = spaces().find((s) => s.id === row.space.id)?.tabs ?? row.space.tabs;
-    run("tab.new", { space: row.space.id, name: tabName(tabs, agent.key), argv, ...message });
-  } else run("space.new", { folder: row.path, argv, ...message, ...(row.machine ? { machine: row.machine } : {}) });
+  // No tab name: a named tab shows its name in the sidebar instead of the agent's title.
+  if (row.space) run("tab.new", { space: row.space.id, argv, ...message });
+  else run("space.new", { folder: row.path, argv, ...message, ...(row.machine ? { machine: row.machine } : {}) });
 }
 
 // Agents put spinner frames, icon-font glyphs and one-character status marks ("π >") ahead of
