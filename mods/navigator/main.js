@@ -14,8 +14,10 @@ const tabLabel = (tabName) => (/^\d+$/.test(tabName) ? `tab ${tabName}` : tabNam
 const LAUNCHABLE = ["claude", "codex", "pi", "omp"];
 // herdr's program table lacks omp.
 const OMP = { key: "omp", name: "omp", run: ["omp"], installed: null };
-// The inner interactive shell runs agents defined as functions in the person's shell config.
-const CLOSE_ON_SUCCESS = '"${SHELL:-sh}" -i -c "$1"; [ $? -eq 0 ] && hc kill "$HC_TERMINAL_ID"';
+// herdr runs argv as a command in the person's interactive shell and then keeps that shell open.
+// eval runs the line in that same shell, so function-backed agents resolve, and a clean exit
+// ends the terminal itself rather than leaving a prompt and its hc children behind.
+const CLOSE_ON_SUCCESS = ' && hc kill "$HC_TERMINAL_ID"';
 const shellWord = (word) => (/^[A-Za-z0-9_\/.:=@%+,-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
 async function loadAgents(machine) {
@@ -31,7 +33,7 @@ async function loadAgents(machine) {
 }
 
 function launch(row, agent, task) {
-  const argv = ["sh", "-c", CLOSE_ON_SUCCESS, "agent", agent.run.map(shellWord).join(" ")];
+  const argv = ["eval", agent.run.map(shellWord).join(" ") + CLOSE_ON_SUCCESS];
   const message = task ? { task } : {};
   // No tab name: a named tab shows its name in the sidebar instead of the agent's title.
   if (row.space) run("tab.new", { space: row.space.id, argv, ...message });
